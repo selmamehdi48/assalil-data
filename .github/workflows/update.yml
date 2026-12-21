@@ -1,0 +1,55 @@
+name: Update Assalil
+on:
+  push:
+    branches: [main]
+    paths:
+      - update.py
+      - .github/workflows/update.yml
+  workflow_dispatch:
+    inputs:
+      full_archive:
+        description: Recheck the whole archive (automatically done on first run)
+        type: boolean
+        required: false
+        default: false
+  schedule:
+    # Algeria is UTC+1. Tue/Wed at 07:07, 07:22 ... 10:52 local.
+    - cron: '7,22,37,52 6-9 * * 2,3'
+    # Catch late uploads on all days. Avoid the top of each hour.
+    - cron: '17 0,12,18 * * *'
+    - cron: '17 6 * * 0,1,4,5,6'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: assalil-catalogue
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Read Radio Algerie and verify new audio
+        env:
+          FULL: ${{ inputs.full_archive }}
+        run: |
+          if [ "$FULL" = "true" ]; then
+            python3 -u update.py --archive
+          else
+            python3 -u update.py
+          fi
+      - name: Publish changed JSON only
+        run: |
+          git add -- public/latest.json public/episodes.json public/config.json
+          if git diff --cached --quiet; then
+            echo 'Catalogue unchanged'
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Refresh Assalil catalogue"
+          git push origin HEAD:main

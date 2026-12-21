@@ -1,1 +1,8 @@
-{}
+{
+  "schema_version": 1,
+  "show": "السليل",
+  "language": "ar",
+  "source": "https://my.radioalgerie.dz/ar/node/22",
+  "feed": "https://my.radioalgerie.dz/ar/podcasts/22/feed.rss",
+  "timezone": "Africa/Algiers"
+}
