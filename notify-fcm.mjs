@@ -42,7 +42,8 @@ async function send(credentials, data) {
   const response = await fetch("https://fcm.googleapis.com/v1/projects/essalil-notifications/messages:send", {
     method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},
     body:JSON.stringify({message:{
-      topic,data,
+      ...(data.kind === "notification_test" && process.env.FCM_TEST_TOKEN ?
+        {token:process.env.FCM_TEST_TOKEN.trim()} : {topic}),data,
       ...(data.kind === "notification_test" ? {notification:{
         title:"حلقة جديدة من السليل",body:"اختبار وصول إشعارات السليل — اختبار النظام"
       }} : {}),
@@ -53,7 +54,7 @@ async function send(credentials, data) {
     signal:timeout(),
   });
   if (!response.ok) throw Error("FCM message HTTP "+response.status);
-  console.log("FCM accepted the message for "+topic);
+  console.log("FCM accepted the message for "+(data.kind === "notification_test" && process.env.FCM_TEST_TOKEN ? "the test device" : topic));
 }
 
 async function waitForProduction(head) {
