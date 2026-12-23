@@ -44,11 +44,11 @@ async function send(credentials, data) {
     body:JSON.stringify({message:{
       ...(data.kind === "notification_test" && process.env.FCM_TEST_TOKEN ?
         {token:process.env.FCM_TEST_TOKEN.trim()} : {topic}),data,
-      ...(data.kind === "notification_test" ? {notification:{
+      ...(data.kind === "notification_test" && process.env.NOTIFY_TEST_MODE !== "data" ? {notification:{
         title:"حلقة جديدة من السليل",body:"اختبار وصول إشعارات السليل — اختبار النظام"
       }} : {}),
       android:{priority:"HIGH",ttl:"86400s",
-        ...(data.kind === "notification_test" ? {notification:{channel_id:"episodes",
+        ...(data.kind === "notification_test" && process.env.NOTIFY_TEST_MODE !== "data" ? {notification:{channel_id:"episodes",
           tag:"essalil-fcm-test",icon:"logo",color:"#014A2C"}} : {})}
     }}),
     signal:timeout(),
