@@ -44,7 +44,7 @@ async function send(credentials, data) {
     body:JSON.stringify({message:{
       topic,data,
       ...(data.kind === "notification_test" ? {notification:{
-        title:"حلقة جديدة من السليل",body:"اختبار وصول إشعارات السليل"
+        title:"حلقة جديدة من السليل",body:"اختبار وصول إشعارات السليل — اختبار النظام"
       }} : {}),
       android:{priority:"HIGH",ttl:"86400s",
         ...(data.kind === "notification_test" ? {notification:{channel_id:"episodes",
