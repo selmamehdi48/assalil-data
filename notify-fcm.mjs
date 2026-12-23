@@ -41,7 +41,15 @@ async function send(credentials, data) {
   const token = await accessToken(credentials);
   const response = await fetch("https://fcm.googleapis.com/v1/projects/essalil-notifications/messages:send", {
     method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},
-    body:JSON.stringify({message:{topic,data,android:{priority:"HIGH",ttl:"86400s"}}}),
+    body:JSON.stringify({message:{
+      topic,data,
+      ...(data.kind === "notification_test" ? {notification:{
+        title:"حلقة جديدة من السليل",body:"اختبار وصول إشعارات السليل"
+      }} : {}),
+      android:{priority:"HIGH",ttl:"86400s",
+        ...(data.kind === "notification_test" ? {notification:{channel_id:"episodes",
+          tag:"essalil-fcm-test",icon:"logo",color:"#014A2C"}} : {})}
+    }}),
     signal:timeout(),
   });
   if (!response.ok) throw Error("FCM message HTTP "+response.status);
