@@ -14,5 +14,6 @@ jobs:
       - name: Send a clearly labeled notification test
         env:
           FCM_SERVICE_ACCOUNT: ${{ secrets.FCM_SERVICE_ACCOUNT }}
+          FCM_TEST_TOKEN: ${{ secrets.FCM_TEST_TOKEN }}
           NOTIFY_TEST: 'true'
         run: node notify-fcm.mjs
