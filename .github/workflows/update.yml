@@ -13,11 +13,8 @@ on:
         required: false
         default: false
   schedule:
-    # Algeria is UTC+1. Tue/Wed at 07:07, 07:22 ... 10:52 local.
-    - cron: '7,22,37,52 6-9 * * 2,3'
-    # Catch late uploads on all days. Avoid the top of each hour.
-    - cron: '17 0,12,18 * * *'
-    - cron: '17 6 * * 0,1,4,5,6'
+    # Six-hour fallback (UTC). The Cloudflare Worker manages the adaptive checks.
+    - cron: '17 0,6,12,18 * * *'
 
 permissions:
   contents: write
