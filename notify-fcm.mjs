@@ -52,7 +52,7 @@ function buildMessage(data, env = process.env) {
       ...(showNotification ? {notification:{
         channel_id:"episodes",
         tag:isTest ? "essalil-fcm-test" : "essalil-episode-"+data.episode_id,
-        icon:"logo",color:"#014A2C"
+        icon:"logo",color:"#014A2C",default_sound:true
       }} : {})}
   };
 }
