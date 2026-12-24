@@ -34,6 +34,29 @@ async function accessToken(credentials) {
   return token;
 }
 
+// Real episode alerts must be visible even if the app's background handler
+// cannot run. Keep data-only messages available for the diagnostic test.
+function buildMessage(data, env = process.env) {
+  const isTest = data.kind === "notification_test";
+  const isEpisode = data.kind === "catalogue_updated";
+  const showNotification = isEpisode || (isTest && env.NOTIFY_TEST_MODE !== "data");
+
+  return {
+    ...(isTest && env.FCM_TEST_TOKEN ? {token:env.FCM_TEST_TOKEN.trim()} : {topic}),
+    data,
+    ...(showNotification ? {notification:{
+      title:"حلقة جديدة من السليل",
+      body:isTest ? "اختبار وصول إشعارات السليل — اختبار النظام" : "حلقة جديدة متاحة الآن للاستماع."
+    }} : {}),
+    android:{priority:"HIGH",ttl:"86400s",
+      ...(showNotification ? {notification:{
+        channel_id:"episodes",
+        tag:isTest ? "essalil-fcm-test" : "essalil-episode-"+data.episode_id,
+        icon:"logo",color:"#014A2C"
+      }} : {})}
+  };
+}
+
 async function send(credentials, data) {
   if (credentials.project_id !== "essalil-notifications" || !credentials.client_email || !credentials.private_key) {
     throw Error("FCM service account must belong to the Essalil Firebase project");
@@ -41,16 +64,7 @@ async function send(credentials, data) {
   const token = await accessToken(credentials);
   const response = await fetch("https://fcm.googleapis.com/v1/projects/essalil-notifications/messages:send", {
     method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},
-    body:JSON.stringify({message:{
-      ...(data.kind === "notification_test" && process.env.FCM_TEST_TOKEN ?
-        {token:process.env.FCM_TEST_TOKEN.trim()} : {topic}),data,
-      ...(data.kind === "notification_test" && process.env.NOTIFY_TEST_MODE !== "data" ? {notification:{
-        title:"حلقة جديدة من السليل",body:"اختبار وصول إشعارات السليل — اختبار النظام"
-      }} : {}),
-      android:{priority:"HIGH",ttl:"86400s",
-        ...(data.kind === "notification_test" && process.env.NOTIFY_TEST_MODE !== "data" ? {notification:{channel_id:"episodes",
-          tag:"essalil-fcm-test",icon:"logo",color:"#014A2C"}} : {})}
-    }}),
+    body:JSON.stringify({message:buildMessage(data)}),
     signal:timeout(),
   });
   if (!response.ok) throw Error("FCM message HTTP "+response.status);
