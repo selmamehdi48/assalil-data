@@ -1,0 +1,27 @@
+name: Isolated Essalil device test
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/device-test-20261224-1055.yml
+permissions:
+  contents: read
+jobs:
+  test:
+    if: github.event.head_commit.message == 'Run one isolated Essalil device test 2026-12-24 10:55 UTC'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: a5d200e4f18b11e9d3ce8dea511d8fe3dbc9fc02
+          persist-credentials: false
+      - name: Send solely to dedicated test device
+        env:
+          NOTIFY_TEST: "true"
+          NOTIFY_TEST_MODE: system
+          FCM_SERVICE_ACCOUNT: ${{ secrets.FCM_SERVICE_ACCOUNT }}
+          FCM_TEST_TOKEN: ${{ secrets.FCM_TEST_TOKEN }}
+        run: |
+          node -e 'if (!process.env.FCM_TEST_TOKEN?.trim()) { console.error("No dedicated test device token configured. No notification sent."); process.exit(1); }'
+          node notify-fcm.mjs
