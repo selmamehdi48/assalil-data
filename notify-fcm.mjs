@@ -34,41 +34,31 @@ async function accessToken(credentials) {
   return token;
 }
 
-// Real episode alerts must be visible even if the app's background handler
-// cannot run. Keep data-only messages available for the diagnostic test.
-function buildMessage(data, env = process.env) {
-  const isTest = data.kind === "notification_test";
-  const isEpisode = data.kind === "catalogue_updated";
-  const showNotification = isEpisode || (isTest && env.NOTIFY_TEST_MODE !== "data");
-
-  return {
-    ...(isTest && env.FCM_TEST_TOKEN ? {token:env.FCM_TEST_TOKEN.trim()} : {topic}),
-    data,
-    ...(showNotification ? {notification:{
-      title:"حلقة جديدة من السليل",
-      body:isTest ? "اختبار وصول إشعارات السليل — اختبار النظام" : "حلقة جديدة متاحة الآن للاستماع."
-    }} : {}),
-    android:{priority:"HIGH",ttl:"86400s",
-      ...(showNotification ? {notification:{
-        channel_id:"episodes",
-        tag:isTest ? "essalil-fcm-test" : "essalil-episode-"+data.episode_id,
-        icon:"logo",color:"#014A2C",default_sound:true
-      }} : {})}
-  };
-}
-
-async function send(credentials, data) {
+async function send(credentials, data, alert = null) {
   if (credentials.project_id !== "essalil-notifications" || !credentials.client_email || !credentials.private_key) {
     throw Error("FCM service account must belong to the Essalil Firebase project");
   }
   const token = await accessToken(credentials);
+  const isTest = data.kind === "notification_test";
+  const includeNotification = isTest ? process.env.NOTIFY_TEST_MODE !== "data" : Boolean(alert);
+  const title = alert?.title || "حلقة جديدة من السليل";
+  const body = isTest ? "اختبار وصول إشعارات السليل — اختبار النظام" : (alert?.body || "حلقة جديدة متاحة الآن للاستماع.");
+  const tag = isTest ? "essalil-fcm-test" : alert?.tag;
   const response = await fetch("https://fcm.googleapis.com/v1/projects/essalil-notifications/messages:send", {
     method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},
-    body:JSON.stringify({message:buildMessage(data)}),
+    body:JSON.stringify({message:{
+      ...(isTest && process.env.FCM_TEST_TOKEN ?
+        {token:process.env.FCM_TEST_TOKEN.trim()} : {topic}),
+      data,
+      ...(includeNotification ? {notification:{title,body}} : {}),
+      android:{priority:"HIGH",ttl:"86400s",
+        ...(includeNotification ? {notification:{channel_id:"episodes",
+          ...(tag ? {tag} : {}),icon:"logo",color:"#014A2C",default_sound:true}} : {})}
+    }}),
     signal:timeout(),
   });
   if (!response.ok) throw Error("FCM message HTTP "+response.status);
-  console.log("FCM accepted the message for "+(data.kind === "notification_test" && process.env.FCM_TEST_TOKEN ? "the test device" : topic));
+  console.log("FCM accepted the message for "+(isTest && process.env.FCM_TEST_TOKEN ? "the test device" : topic));
 }
 
 async function waitForProduction(head) {
@@ -112,7 +102,11 @@ async function main() {
     return;
   }
   await waitForProduction(head);
-  await send(credentials,{kind:"catalogue_updated",episode_id:String(head.id),published:head.published});
+  await send(
+    credentials,
+    {kind:"catalogue_updated",episode_id:String(head.id),published:head.published},
+    {title:"حلقة جديدة من السليل",body:(head.title || "حلقة جديدة متاحة الآن للاستماع.").slice(0,500),tag:`essalil-episode-${head.id}`}
+  );
   await writeFile(stateFile,JSON.stringify({id:head.id,published:head.published},null,2)+"\n");
 }
 main().catch(error => {
